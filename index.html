@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d6246e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Seguimiento de pagos A.Modopsi</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1b1f23;--mut:#667;--ac:#d6246e;--bd:#dde1e6;--dg:#b3261e;--wn:#b26a00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--card:#1b2026;--tx:#eef1f4;--mut:#9aa6b0;--ac:#ff4f9a;--bd:#2c343c;--dg:#f2b8b5;--wn:#f0b45a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:80px}
+h1{font-size:20px;margin:16px 16px 8px}
+.tabs{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs button{flex:1;padding:14px 4px;border:0;background:none;color:var(--mut);font-size:13px;font-weight:600}
+.tabs button.on{color:var(--ac);box-shadow:inset 0 3px 0 var(--ac)}
+.bd{background:var(--dg);color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-left:5px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin:10px 12px;padding:12px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:16px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{width:100%;padding:13px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:16px;font-weight:700;margin-top:12px}
+.btn.s{background:none;border:1px solid var(--bd);color:var(--tx);width:auto;padding:8px 10px;margin:0;font-size:14px;font-weight:600}
+.x{background:none;border:0;color:var(--dg);font-size:20px;padding:4px 8px}
+.item{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--bd)}
+.item:first-child,b+.item{border-top:0}.item .m{flex:1;min-width:0}
+.item small{color:var(--mut);display:block}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.late{color:var(--dg)}.soon{color:var(--wn)}
+#alert{margin:10px 12px;padding:12px;border-radius:12px;background:var(--dg);color:#fff;font-weight:700}
+.brand{background:var(--ac);color:#fff;padding:12px 16px;font-weight:800;font-size:17px;letter-spacing:.3px}
+.hide{display:none}
+.hint{font-size:13px;color:var(--mut);margin-top:6px}
+textarea{min-height:120px;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="brand">Seguimiento de pagos A.Modopsi</div>
+<h1 id="ttl">Pagos</h1>
+<div id="alert" class="hide"></div>
+
+<section id="t-pagos">
+  <div class="card">
+    <label>Nombre de la persona</label><input id="name" placeholder="Nombre y apellido">
+    <label>WhatsApp (opcional, con código de país)</label><input id="phone" type="tel" inputmode="tel" placeholder="5491112345678">
+    <label>Curso / ebook</label><select id="course"></select>
+    <div class="row">
+      <div><label>Moneda</label><select id="cur"><option value="ARS">Pesos (ARS)</option><option value="USD">Dólares (USD)</option></select></div>
+      <div><label>Monto pagado</label><input id="amt" type="number" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <div class="row">
+      <div><label>Fecha de pago</label><input id="date" type="date"></div>
+      <div><label>Forma de pago</label><select id="pay"><option>1 pago</option><option>Cuota 1/2</option><option>Cuota 2/2</option></select></div>
+    </div>
+    <label>Próximo pago (solo si corresponde)</label>
+    <div class="row"><input id="ndate" type="date"><input id="namt" type="number" inputmode="decimal" placeholder="Monto a cobrar"></div>
+    <button class="btn" id="add">Guardar pago</button>
+  </div>
+  <div class="card" id="rlist"></div>
+</section>
+
+<section id="t-venc" class="hide"><div id="vlist"></div></section>
+
+<section id="t-cursos" class="hide">
+  <div class="card" id="clist"></div>
+  <div class="card">
+    <b>Agregar curso o ebook</b>
+    <label>Nombre</label><input id="cn" placeholder="Ej: Curso de repostería">
+    <div class="row">
+      <div><label>Valor ARS</label><input id="cars" type="number" inputmode="decimal"></div>
+      <div><label>Valor USD</label><input id="cusd" type="number" inputmode="decimal"></div>
+    </div>
+    <button class="btn" id="cadd">Agregar</button>
+  </div>
+</section>
+
+<section id="t-msg" class="hide"><div class="card"><b>Mensaje de WhatsApp para recordar pagos</b><label>Texto (editable)</label><textarea id="tpl"></textarea><div class="hint">Se reemplazan solos al enviar: {nombre} {curso} {fecha} {cuota} {monto}</div><div id="tprev" class="hint" style="white-space:pre-wrap;color:var(--tx)"></div><button class="btn s" id="treset" style="margin-top:10px">Restaurar mensaje original</button></div></section>
+
+<nav class="tabs">
+  <button data-t="pagos" class="on">Pagos</button>
+  <button data-t="venc">Vencimientos<span id="bdg"></span></button>
+  <button data-t="cursos">Cursos</button>
+  <button data-t="msg">Mensaje</button>
+</nav>
+
+<script>
+(function(){
+var KEY="pagos-cursos-v1",S={courses:[],recs:[],tpl:""};
+function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);S.courses=d.courses||[];S.recs=d.recs||[];S.tpl=d.tpl||"";}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function money(n,c){return (c==="USD"?"USD ":"$ ")+Number(n).toLocaleString("es-AR",{maximumFractionDigits:2})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function p2(n){return(n<10?"0":"")+n}
+function ymd(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function today(){return ymd(new Date())}
+function addDays(i,n){var d=new Date(i+"T12:00:00");d.setDate(d.getDate()+n);return ymd(d)}
+function diff(i){return Math.round((new Date(i+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5)}
+function fdate(d){var p=(d||"").split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:""}
+$("date").value=today();
+
+var titles={pagos:"Pagos",venc:"Vencimientos",cursos:"Cursos",msg:"Mensaje"};
+function go(t){
+  document.querySelectorAll(".tabs button").forEach(function(x){x.classList.toggle("on",x.dataset.t===t)});
+  ["pagos","venc","cursos","msg"].forEach(function(k){$("t-"+k).classList.toggle("hide",k!==t)});
+  $("ttl").textContent=titles[t];window.scrollTo(0,0);
+}
+document.querySelectorAll(".tabs button").forEach(function(b){b.onclick=function(){go(b.dataset.t)}});
+$("alert").onclick=function(){go("venc")};
+
+// Cursos
+function renderCourses(){
+  var h="";
+  S.courses.forEach(function(c){
+    h+='<div class="item"><div class="m"><input data-id="'+c.id+'" data-f="name" value="'+esc(c.name)+'">'
+     +'<div class="row" style="margin-top:6px"><input data-id="'+c.id+'" data-f="ars" type="number" inputmode="decimal" value="'+(c.ars||"")+'" placeholder="ARS">'
+     +'<input data-id="'+c.id+'" data-f="usd" type="number" inputmode="decimal" value="'+(c.usd||"")+'" placeholder="USD"></div></div>'
+     +'<button class="x" data-del="'+c.id+'">✕</button></div>';
+  });
+  $("clist").innerHTML=h||'<span style="color:var(--mut)">Todavía no cargaste cursos. Agregá el primero abajo.</span>';
+  var sel=$("course"),cur=sel.value;
+  sel.innerHTML=S.courses.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join("")||'<option value="">(cargá un curso primero)</option>';
+  if(cur)sel.value=cur;
+}
+$("clist").addEventListener("input",function(e){
+  var t=e.target,c=S.courses.find(function(x){return x.id===t.dataset.id});if(!c)return;
+  c[t.dataset.f]=t.dataset.f==="name"?t.value:parseFloat(t.value)||0;save();
+});
+$("clist").addEventListener("change",function(){renderCourses();autofill();});
+$("clist").addEventListener("click",function(e){
+  var id=e.target.dataset.del;if(!id)return;
+  if(confirm("¿Eliminar este curso? Los pagos ya registrados se mantienen.")){S.courses=S.courses.filter(function(c){return c.id!==id});save();render();}
+});
+$("cadd").onclick=function(){
+  var n=$("cn").value.trim();if(!n){alert("Escribí el nombre");return}
+  S.courses.push({id:uid(),name:n,ars:parseFloat($("cars").value)||0,usd:parseFloat($("cusd").value)||0});
+  $("cn").value=$("cars").value=$("cusd").value="";save();render();
+};
+
+// Pagos
+function autofill(){
+  var c=S.courses.find(function(x){return x.id===$("course").value});
+  if(!c)return;
+  var v=$("cur").value==="USD"?c.usd:c.ars,cu=$("pay").value==="Cuota 1/2",h=$("pay").value==="1 pago"?v:v/2;
+  $("amt").value=h||"";
+  if(cu){$("namt").value=h||"";if(!$("ndate").value)$("ndate").value=addDays($("date").value||today(),30);}
+}
+$("course").onchange=autofill;$("cur").onchange=autofill;$("pay").onchange=autofill;
+$("add").onclick=function(){
+  var c=S.courses.find(function(x){return x.id===$("course").value}),n=$("name").value.trim(),a=parseFloat($("amt").value);
+  if(!n||!c||!a){alert("Completá nombre, curso y monto");return}
+  var nx=$("ndate").value||"";
+  S.recs.unshift({id:uid(),name:n,phone:$("phone").value.trim(),course:c.name,cur:$("cur").value,amt:a,date:$("date").value||today(),pay:$("pay").value,next:nx,nextAmt:parseFloat($("namt").value)||0,nextDone:false});
+  $("name").value=$("phone").value=$("ndate").value=$("namt").value="";save();render();
+  if(nx)go("venc");
+};
+function renderRecs(){
+  var h="";
+  S.recs.forEach(function(r){
+    h+='<div class="item"><div class="m"><b>'+esc(r.name)+'</b><small>'+esc(r.course)+' · '+esc(r.pay)+' · pagó el '+fdate(r.date)+'</small>'
+     +(r.next?'<small>Próximo pago: '+fdate(r.next)+(r.nextDone?' (cobrado)':'')+'</small>':'')+'</div>'
+     +'<b>'+money(r.amt,r.cur)+'</b><button class="x" data-del="'+r.id+'">✕</button></div>';
+  });
+  $("rlist").innerHTML=h||'<span style="color:var(--mut)">Todavía no hay pagos registrados.</span>';
+}
+$("rlist").addEventListener("click",function(e){
+  var id=e.target.dataset.del;if(!id)return;
+  if(confirm("¿Eliminar este registro?")){S.recs=S.recs.filter(function(r){return r.id!==id});save();render();}
+});
+
+// Vencimientos
+function pend(){return S.recs.filter(function(r){return r.next&&!r.nextDone}).sort(function(a,b){return a.next<b.next?-1:1})}
+function lbl(r){return r.pay==="Cuota 1/2"?"la cuota 2/2":"el próximo pago"}
+var DEF="Hola {nombre}, te recuerdo que el {fecha} vence {cuota} de {curso} por {monto}. ¡Gracias!";
+function fill(t,v){return t.replace(/\{(\w+)\}/g,function(m,k){return v[k]!=null?v[k]:m})}
+function vals(r){return{nombre:r.name,curso:r.course,fecha:fdate(r.next),cuota:lbl(r),monto:r.nextAmt?money(r.nextAmt,r.cur):"el monto acordado"}}
+function tplv(){return S.tpl||DEF}
+function tprev(){$("tprev").textContent="Vista previa:\n"+fill(tplv(),vals({name:"María",course:"Curso X",next:"2026-12-15",pay:"Cuota 1/2",nextAmt:15000,cur:"ARS"}))}
+function renderTpl(){$("tpl").value=tplv();tprev()}
+$("tpl").oninput=function(){S.tpl=$("tpl").value;save();tprev()};
+$("treset").onclick=function(){S.tpl="";save();renderTpl()};
+function renderVenc(){
+  var P=pend(),h="";
+  [["Vencidos","late",function(d){return d<0}],["Vence hoy","late",function(d){return d===0}],["Próximos 7 días","soon",function(d){return d>0&&d<=7}],["Más adelante","",function(d){return d>7}]].forEach(function(g){
+    var L=P.filter(function(r){return g[2](diff(r.next))});if(!L.length)return;
+    h+='<div class="card"><b class="'+g[1]+'">'+g[0]+' ('+L.length+')</b>';
+    L.forEach(function(r){
+      var d=diff(r.next);
+      h+='<div class="item" style="flex-wrap:wrap"><div class="m"><b>'+esc(r.name)+'</b><small>'+esc(r.course)+' · '+fdate(r.next)+' · '+(d<0?"hace "+(-d)+" día(s)":d===0?"hoy":"en "+d+" día(s)")+'</small></div>'
+       +(r.nextAmt?'<b>'+money(r.nextAmt,r.cur)+'</b>':'')
+       +'<div class="acts" style="width:100%"><button class="btn s" data-a="cal" data-id="'+r.id+'">📅 Calendario</button><button class="btn s" data-a="wa" data-id="'+r.id+'">💬 WhatsApp</button><button class="btn s" data-a="ok" data-id="'+r.id+'">✔ Cobrado</button></div></div>';
+    });
+    h+='</div>';
+  });
+  $("vlist").innerHTML=h||'<div class="card" style="color:var(--mut)">No hay pagos pendientes de cobro.</div>';
+  var n=P.filter(function(r){return diff(r.next)<=7}).length,v=P.filter(function(r){return diff(r.next)<0}).length,t=P.filter(function(r){return diff(r.next)===0}).length;
+  $("bdg").innerHTML=n?'<span class="bd">'+n+'</span>':"";
+  var tx=[];if(v)tx.push(v+" vencido(s)");if(t)tx.push(t+" vence(n) hoy");
+  $("alert").textContent=tx.length?"⚠ "+tx.join(" · ")+" · tocá para ver":"";
+  $("alert").classList.toggle("hide",!tx.length);
+}
+$("vlist").addEventListener("click",function(e){
+  var a=e.target.dataset.a,r=S.recs.find(function(x){return x.id===e.target.dataset.id});if(!a||!r)return;
+  if(a==="ok"){if(confirm("¿Marcar este pago como cobrado?")){r.nextDone=true;save();render();}return}
+  if(a==="cal"){
+    var t="Cobro "+lbl(r)+" - "+r.course+" - "+r.name,det=(r.nextAmt?money(r.nextAmt,r.cur)+"\n":"")+(r.phone?"WhatsApp: "+r.phone:"");
+    window.open("https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(t)+"&dates="+r.next.replace(/-/g,"")+"/"+addDays(r.next,1).replace(/-/g,"")+"&details="+encodeURIComponent(det),"_blank");return;
+  }
+  if(a==="wa"){
+    var m=fill(tplv(),vals(r)),num=(r.phone||"").replace(/\D/g,"");
+    window.open("https://wa.me/"+num+"?text="+encodeURIComponent(m),"_blank");
+  }
+});
+
+function render(){renderCourses();renderRecs();renderVenc();renderTpl();}
+load();render();
+if(pend().some(function(r){return diff(r.next)<=0}))go("venc");
+})();
+</script>
+<script>
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
+</script>
+</body>
+</html>
