@@ -1,0 +1,16 @@
+{
+  "name": "Seguimiento de pagos A.Modopsi",
+  "short_name": "A.Modopsi",
+  "description": "Seguimiento de pagos y vencimientos de cursos",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f8",
+  "theme_color": "#d6246e",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
